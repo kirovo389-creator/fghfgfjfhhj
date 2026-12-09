@@ -1,0 +1,4 @@
+websockets>=15,<18
+Pillow>=10.4,<13
+qrcode[pil]>=8.2,<9
+cryptography>=44,<47
