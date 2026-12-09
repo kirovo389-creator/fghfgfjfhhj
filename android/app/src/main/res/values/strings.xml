@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">PhoneLink</string>
+    <string name="accessibility_description">Разрешает касания экрана, только когда подключён ваш ПК и активна сессия PhoneLink.</string>
+</resources>
