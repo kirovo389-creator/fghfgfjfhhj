@@ -1,13 +1,11 @@
 package app.phonelink
 
 import android.Manifest
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.media.projection.MediaProjectionConfig
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -24,6 +22,16 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
     private lateinit var status: TextView
     private var pendingQr: JSONObject? = null
+
+    private val cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startScanner()
+        else status.text = "Без разрешения камеры сканирование QR невозможно."
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) status.text = "Уведомления отключены. Android всё равно может показывать системный индикатор трансляции."
+    }
+
     private val projectionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val qr = pendingQr
         if (result.resultCode == RESULT_OK && result.data != null && qr != null) {
@@ -65,7 +73,7 @@ class MainActivity : ComponentActivity() {
         })
         setContentView(layout)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 22)
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
@@ -73,7 +81,7 @@ class MainActivity : ComponentActivity() {
 
     private fun scan() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), 21)
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         } else startScanner()
     }
 
@@ -85,12 +93,6 @@ class MainActivity : ComponentActivity() {
             setOrientationLocked(false)
             initiateScan()
         }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 21 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) startScanner()
-        else if (requestCode == 21) status.text = "Без разрешения камеры сканирование QR невозможно."
     }
 
     @Deprecated("ZXing embedded uses startActivityForResult")
